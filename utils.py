@@ -235,6 +235,63 @@ def top_k_all(stream, k:int):
     result = [heap.pop() for _ in range(min(k, len(heap)))]
     return result, heap.comparisons, heap.swaps, 0
 
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.is_end = False
+        self.frequency = 0
+
+class Trie:
+    def __init__(self, words:list=None):
+        self.__root = TrieNode()
+        self.visited = 0
+        self.report = {}
+        for word in words or []:
+            self.insert(word)
+
+    def insert(self, word:str, frequency:int=1):
+        if not word:
+            return
+        node = self.__root
+        for char in word:
+            if char not in node.children:
+                node.children[char] = TrieNode()
+            node = node.children[char]
+        node.is_end = True
+        node.frequency += frequency
+
+    def __find_node(self, prefix:str):
+        node = self.__root
+        for char in prefix:
+            if char not in node.children:
+                return None
+            node = node.children[char]
+        return node
+
+    def contains(self, word:str):
+        node = self.__find_node(word)
+        return node is not None and node.is_end
+
+    def starts_with(self, prefix:str):
+        return self.__find_node(prefix) is not None
+
+    def __collect(self, node:TrieNode, prefix:str, words:list, limit:int):
+        self.visited += 1
+        if node.is_end:
+            if limit is not None and len(words) == limit:
+                return True
+            words.append(prefix)
+        for char, child in sorted(node.children.items()):
+            if self.__collect(child, prefix + char, words, limit):
+                return True
+        return False
+
+    def list_words(self, limit:int=None):
+        self.visited = 0
+        words = []
+        pruned = self.__collect(self.__root, "", words, limit)
+        return words, pruned
+
 def print_table(title: str, rows: list, headers: list = None, floatfmt=".2f") -> None:
     if rows and isinstance(rows[0], dict):
         if headers is None:

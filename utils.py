@@ -2,26 +2,26 @@ from tabulate import tabulate
 
 class BinaryHeap:
     def __init__(self, data:list=[], is_max:bool=True):
-        self.__data = list(data) if data is not None else []
-        self.__is_max = is_max
-        self.__comparisons = 0
-        self.__swaps = 0
+        self._data = list(data) if data is not None else []
+        self._is_max = is_max
+        self._comparisons = 0
+        self._swaps = 0
 
     def reset_counter(self):
-        self.__comparisons = 0
-        self.__swaps = 0
+        self._comparisons = 0
+        self._swaps = 0
 
     @property
     def data(self):
-        return self.__data.copy()
+        return self._data.copy()
 
     @property
     def comparisons(self):
-        return self.__comparisons
+        return self._comparisons
 
     @property
     def swaps(self):
-        return self.__swaps
+        return self._swaps
 
     def __parent(self, i:int):
         return (i - 1) // 2
@@ -31,27 +31,27 @@ class BinaryHeap:
 
     def __right(self, i:int):
         return 2 * i + 2
-
-    def __swap(self, i:int, j:int):
-        self.__data[i], self.__data[j] = self.__data[j], self.__data[i]
-        self.__swaps += 1
-
+    
     def __higher(self, i:int, j:int):
-        self.__comparisons += 1
-        if self.__is_max:
-            return self.__data[i] > self.__data[j]
-        return self.__data[i] < self.__data[j]
+        self._comparisons += 1
+        if self._is_max:
+            return self._data[i] > self._data[j]
+        return self._data[i] < self._data[j]
 
-    def __sift_up(self, i:int):
+    def _swap(self, i:int, j:int):
+        self._data[i], self._data[j] = self._data[j], self._data[i]
+        self._swaps += 1
+
+    def _sift_up(self, i:int):
         while i > 0:
             parent = self.__parent(i)
             if not self.__higher(i, parent):
                 break
-            self.__swap(i, parent)
+            self._swap(i, parent)
             i = parent
 
-    def __sift_down(self, i:int):
-        n = len(self.__data)
+    def _sift_down(self, i:int):
+        n = len(self._data)
         while True:
             left = self.__left(i)
             right = self.__right(i)
@@ -62,65 +62,68 @@ class BinaryHeap:
                 best = right
             if best == i:
                 break
-            self.__swap(i, best)
+            self._swap(i, best)
             i = best
 
+    def _heapify(self):
+        for i in range((len(self._data) - 2) // 2, -1, -1):
+            self._sift_down(i)
+
     def push(self, x):
-        self.__data.append(x)
-        self.__sift_up(len(self.__data) - 1)
+        self._data.append(x)
+        self._sift_up(len(self._data) - 1)
 
     def pop(self):
-        if not self.__data:
+        if not self._data:
             return None
-        if len(self.__data) == 1:
-            return self.__data.pop()
-        root = self.__data[0]
-        self.__data[0] = self.__data.pop()
-        self.__sift_down(0)
+        if len(self._data) == 1:
+            return self._data.pop()
+        root = self._data[0]
+        self._data[0] = self._data.pop()
+        self._sift_down(0)
         return root
 
     def peek(self):
-        if not self.__data:
+        if not self._data:
             return None
-        return self.__data[0]
+        return self._data[0]
 
     def exceeds_root(self, x):
-        self.__comparisons += 1
+        self._comparisons += 1
         return x > self.peek()
 
     def contains(self, x):
-        for value in self.__data:
-            self.__comparisons += 1
+        for value in self._data:
+            self._comparisons += 1
             if value == x:
                 return True
         return False
 
     def delete(self, x) -> bool:
         index = -1
-        for i, value in enumerate(self.__data):
-            self.__comparisons += 1
+        for i, value in enumerate(self._data):
+            self._comparisons += 1
             if value == x:
                 index = i
                 break
         if index == -1:
             return False
-        last = self.__data.pop()
-        if index == len(self.__data):
+        last = self._data.pop()
+        if index == len(self._data):
             return True
-        removed = self.__data[index]
-        self.__data[index] = last
-        self.__comparisons += 1
-        if self.__is_max == (last > removed):
-            self.__sift_up(index)
+        removed = self._data[index]
+        self._data[index] = last
+        self._comparisons += 1
+        if self._is_max == (last > removed):
+            self._sift_up(index)
         else:
-            self.__sift_down(index)
+            self._sift_down(index)
         return True
 
     @classmethod
     def build_heap(cls, data:list, is_max:bool=True):
         heap = cls(data, is_max)
-        for i in range((len(heap) - 2) // 2, -1, -1):
-            heap.__sift_down(i)
+        heap._heapify()
         return heap
 
     @classmethod
@@ -143,14 +146,77 @@ class BinaryHeap:
                     return False
         return True
 
-
     def __len__(self):
-        return len(self.__data)
+        return len(self._data)
+
+class IndexedHeap(BinaryHeap):
+    def __init__(self, data:list=[], is_max:bool=True):
+        super().__init__(data=data, is_max=is_max)
+        self.__indexes = {}
+        for i, value in enumerate(self._data):
+            self._add_index(value, i)
+        self._heapify()
+
+    @property
+    def indexes(self):
+        return self.__indexes
+
+    def _add_index(self, value, i:int):
+        self.__indexes.setdefault(value, set()).add(i)
+
+    def _remove_index(self, value, i:int):
+        self.__indexes[value].discard(i)
+        if not self.__indexes[value]:
+            del self.__indexes[value]
+
+    def _remove_at(self, index:int):
+        removed = self._data[index]
+        self._remove_index(removed, index)
+        last_position = len(self._data) - 1
+        last = self._data.pop()
+        if index == last_position:
+            return
+        self._remove_index(last, last_position)
+        self._data[index] = last
+        self._add_index(last, index)
+        self._comparisons += 1
+        if self._is_max == (last > removed):
+            self._sift_up(index)
+        else:
+            self._sift_down(index)
+
+    def _swap(self, i:int, j:int):
+        a, b = self._data[i], self._data[j]
+        self._remove_index(a, i)
+        self._remove_index(b, j)
+        super()._swap(i, j)
+        self._add_index(a, j)
+        self._add_index(b, i)
+
+    def push(self, x):
+        self._add_index(x, len(self._data))
+        super().push(x)
+
+    def pop(self):
+        if not self._data:
+            return None
+        root = self._data[0]
+        self._remove_at(0)
+        return root
+
+    def contains(self, x):
+        return x in self.__indexes
+
+    def delete(self, x):
+        if x not in self.__indexes:
+            return False
+        self._remove_at(min(self.indexes[x]))
+        return True
 
 def top_k_stream(stream, k:int):
     heap = BinaryHeap(is_max=False)
     discarded = 0
-    if k < 0:
+    if k <= 0:
         return [], 0, 0, 0
     for x in stream:
         if len(heap) < k:

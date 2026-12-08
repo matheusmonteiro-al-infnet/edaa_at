@@ -95,6 +95,26 @@ class BinaryHeap:
             heap.__sift_down(i)
         return heap
 
+    @classmethod
+    def build_by_insertion(cls, data: list, is_max:bool=True):
+        heap = cls(is_max=is_max)
+        for value in data:
+            heap.push(value)
+        return heap
+
+    @staticmethod
+    def is_valid_heap(items:list, is_max:bool=True):
+        n = len(items)
+        for i in range((n - 2) // 2 + 1):
+            for child in (2 * i + 1, 2 * i + 2):
+                if child >= n:
+                    continue
+                if is_max and items[i] < items[child]:
+                    return False
+                if not is_max and items[i] > items[child]:
+                    return False
+        return True
+
     def __len__(self):
         return len(self.__data)
 

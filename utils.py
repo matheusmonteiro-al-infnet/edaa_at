@@ -240,10 +240,12 @@ class TrieNode:
         self.children = {}
         self.is_end = False
         self.frequency = 0
+        self.top = []
 
 class Trie:
-    def __init__(self, words:list=None):
+    def __init__(self, words:list=None, top_limit:int=5):
         self.__root = TrieNode()
+        self.__top_limit = top_limit
         self.visited = 0
         self.report = {}
         for word in words or []:
@@ -253,12 +255,24 @@ class Trie:
         if not word:
             return
         node = self.__root
+        path = [node]
         for char in word:
             if char not in node.children:
                 node.children[char] = TrieNode()
             node = node.children[char]
+            path.append(node)
         node.is_end = True
         node.frequency += frequency
+        entry = (-node.frequency, len(word), word)
+        for step in path:
+            self.__update_top(step, entry)
+
+    def __update_top(self, node:TrieNode, entry:tuple):
+        word = entry[2]
+        node.top = [item for item in node.top if item[2] != word]
+        node.top.append(entry)
+        node.top.sort()
+        del node.top[self.__top_limit:]
 
     def __find_node(self, prefix:str):
         node = self.__root
@@ -291,6 +305,27 @@ class Trie:
         words = []
         pruned = self.__collect(self.__root, "", words, limit)
         return words, pruned
+
+    def autocomplete(self, prefix:str, k:int):
+        self.visited = 0
+        node = self.__find_node(prefix)
+        if node is None or k <= 0:
+            return []
+        words = []
+        self.__collect(node, prefix, words, k)
+        return words
+
+    def autocomplete_by_frequency(self, prefix:str, k:int):
+        self.visited = 0
+        node = self.__find_node(prefix)
+        if node is None or k <= 0:
+            return []
+        if k <= self.__top_limit:
+            return [word for _, _, word in node.top[:k]]
+        words = []
+        self.__collect(node, prefix, words, None)
+        words.sort(key=lambda w: (-self.__find_node(w).frequency, len(w), w))
+        return words[:k]
 
 def print_table(title: str, rows: list, headers: list = None, floatfmt=".2f") -> None:
     if rows and isinstance(rows[0], dict):

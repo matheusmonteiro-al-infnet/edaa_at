@@ -88,6 +88,34 @@ class BinaryHeap:
         self.__comparisons += 1
         return x > self.peek()
 
+    def contains(self, x):
+        for value in self.__data:
+            self.__comparisons += 1
+            if value == x:
+                return True
+        return False
+
+    def delete(self, x) -> bool:
+        index = -1
+        for i, value in enumerate(self.__data):
+            self.__comparisons += 1
+            if value == x:
+                index = i
+                break
+        if index == -1:
+            return False
+        last = self.__data.pop()
+        if index == len(self.__data):
+            return True
+        removed = self.__data[index]
+        self.__data[index] = last
+        self.__comparisons += 1
+        if self.__is_max == (last > removed):
+            self.__sift_up(index)
+        else:
+            self.__sift_down(index)
+        return True
+
     @classmethod
     def build_heap(cls, data:list, is_max:bool=True):
         heap = cls(data, is_max)
@@ -114,6 +142,7 @@ class BinaryHeap:
                 if not is_max and items[i] > items[child]:
                     return False
         return True
+
 
     def __len__(self):
         return len(self.__data)

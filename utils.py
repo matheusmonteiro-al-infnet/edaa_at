@@ -327,6 +327,78 @@ class Trie:
         words.sort(key=lambda w: (-self.__find_node(w).frequency, len(w), w))
         return words[:k]
 
+    def longest_prefix(self, word: str):
+        node = self.__root
+        prefix = ""
+        for char in word:
+            if char not in node.children:
+                break
+            node = node.children[char]
+            prefix += char
+        return prefix
+
+    def __one_substitution(self, node, query:str, prefix:str, errors:int, found:list, limit:int):
+        self.visited += 1
+        position = len(prefix)
+        if position == len(query):
+            if node.is_end:
+                if len(found) == limit:
+                    return True
+                found.append(prefix)
+            return False
+        expected = query[position]
+        for char in sorted(node.children, key=lambda c: (c != expected, c)):
+            total = errors + (char != expected)
+            if total > 1:
+                continue
+            if self.__one_substitution(
+                node.children[char],
+                query,
+                prefix + char,
+                total,
+                found,
+                limit):
+                return True
+        return False
+
+    def __levenshtein(self, a:str, b:str):
+        previous = list(range(len(b) + 1))
+        for i, char_a in enumerate(a, 1):
+            current = [i]
+            for j, char_b in enumerate(b, 1):
+                current.append(min(
+                    current[-1] + 1,
+                    previous[j] + 1,
+                    previous[j - 1] + (char_a != char_b)
+                ))
+            previous = current
+        return previous[-1]
+
+    def __answer(self, word:str, method:str, candidates:list, pruned: bool):
+        self.report = {
+            "method": method,
+            "candidates": candidates,
+            "pruned": pruned,
+            "visited": self.visited
+        }
+        return word
+
+    def autocorrect(self, query:str, max_candidates:int=5) -> str:
+        if self.contains(query):
+            self.visited = len(query)
+            return self.__answer(query, "existe", [query], False)
+        self.visited = 0
+        candidates = []
+        pruned = self.__one_substitution(self.__root, query, "", 0, candidates, max_candidates)
+        if candidates:
+            return self.__answer(candidates[0], "1 substituição", candidates, pruned)
+        prefix = self.longest_prefix(query)
+        pruned = self.__collect(self.__find_node(prefix), prefix, candidates, max_candidates)
+        best = ""
+        if candidates:
+            best = min(candidates, key=lambda w: (self.__levenshtein(query, w), w))
+        return self.__answer(best, f"prefixo '{prefix}'", candidates, pruned)
+
 def print_table(title: str, rows: list, headers: list = None, floatfmt=".2f") -> None:
     if rows and isinstance(rows[0], dict):
         if headers is None:

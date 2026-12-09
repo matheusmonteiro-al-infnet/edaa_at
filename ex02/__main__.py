@@ -9,7 +9,7 @@ for name, items, expected in (
         ("2 elementos inválidos", [3, 5], False),
         ("válido maior", [9, 8, 7, 1, 3, 2], True),
         ("iguais", [4, 4, 4, 4], True),
-        ("erro só na última folha", [9, 8, 7, 1, 3, 2], True),
+        ("erro só na última folha", [9, 8, 7, 1, 3, 8], False),
         ("crescente", [1, 2, 3, 4, 5], False),
         ("decrescente", [5, 4, 3, 2, 1], True)
     ):

@@ -8,7 +8,7 @@ is_valid_heap (max-heap)
 | 2 elementos inválidos   | [3, 5]             | False      | False    | ok   |
 | válido maior            | [9, 8, 7, 1, 3, 2] | True       | True     | ok   |
 | iguais                  | [4, 4, 4, 4]       | True       | True     | ok   |
-| erro só na última folha | [9, 8, 7, 1, 3, 2] | True       | True     | ok   |
+| erro só na última folha | [9, 8, 7, 1, 3, 8] | False      | False    | ok   |
 | crescente               | [1, 2, 3, 4, 5]    | False      | False    | ok   |
 | decrescente             | [5, 4, 3, 2, 1]    | True       | True     | ok   |
 

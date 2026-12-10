@@ -120,5 +120,3 @@ Determinismo
 |------------|-------------------------------|------------|----------|------|
 | mesma rota | arestas e entregas invertidas | True       | True     | ok   |
 | mesmo log  | linha por linha               | True       | True     | ok   |
-
-

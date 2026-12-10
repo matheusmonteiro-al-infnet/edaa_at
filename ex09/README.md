@@ -65,4 +65,3 @@ Conexões cuja falta parte a rede
 |----------|------------------|------------|-------------------------------------------------|
 |        4 |                6 |          6 | BeA-Pa1 BeB-Pa2 Pa1-Pa2 Pa2-Pa3 Pa3-CeL Alf-CeL |
 |        6 |                8 |          2 | BeA-Pa1 Pa1-Pa2                                 |
-

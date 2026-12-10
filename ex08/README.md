@@ -58,5 +58,3 @@ Ordem dos vizinhos e has_edge
 | ordenado    | neighbors('A')     | ['B', 'C'] | ['B', 'C'] | ok   |
 | sem ordenar | neighbors('A')     | ['C', 'B'] | ['C', 'B'] | ok   |
 | has_edge    | has_edge('A', 'B') | True       | True       | ok   |
-
-

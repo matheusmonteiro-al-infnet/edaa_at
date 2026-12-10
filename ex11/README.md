@@ -63,5 +63,3 @@ Determinismo
 |-------------------------------------|--------------------|------------|----------|------|
 | mesmas arestas                      | arestas invertidas |       True |     True | ok   |
 | mesmo custo saindo de outro vértice | prim('I')          |         27 |       27 | ok   |
-
-

@@ -1,3 +1,4 @@
+from collections import deque
 from tabulate import tabulate
 
 class BinaryHeap:
@@ -213,28 +214,6 @@ class IndexedHeap(BinaryHeap):
         self._remove_at(min(self.indexes[x]))
         return True
 
-def top_k_stream(stream, k:int):
-    heap = BinaryHeap(is_max=False)
-    discarded = 0
-    if k <= 0:
-        return [], 0, 0, 0
-    for x in stream:
-        if len(heap) < k:
-            heap.push(x)
-            continue
-        if heap.exceeds_root(x):
-            heap.pop()
-            heap.push(x)
-        else:
-            discarded += 1
-    result = sorted(heap.data, reverse=True)
-    return result, heap.comparisons, heap.swaps, discarded
-
-def top_k_all(stream, k:int):
-    heap = BinaryHeap.build_heap(list(stream))
-    result = [heap.pop() for _ in range(min(k, len(heap)))]
-    return result, heap.comparisons, heap.swaps, 0
-
 class TrieNode:
     def __init__(self):
         self.children = {}
@@ -398,6 +377,269 @@ class Trie:
         if candidates:
             best = min(candidates, key=lambda w: (self.__levenshtein(query, w), w))
         return self.__answer(best, f"prefixo '{prefix}'", candidates, pruned)
+
+class Graph:
+    def __init__(self, edges:list=None, directed:bool=False, ordered:bool=False):
+        self.__directed = directed
+        self.__ordered = ordered
+        self.__adj = {}
+        self.__sorted_adj = {}
+        self.__counters = {}
+        self.report = {}
+        for edge in edges or []:
+            self.add_edge(*edge)
+
+    @property
+    def adj(self):
+        return self.__adj
+
+    @property
+    def sorted_adj(self):
+        return self.__sorted_adj
+
+    @property
+    def counters(self):
+        return self.__counters
+
+    @property
+    def directed(self):
+        return self.__directed
+
+    @property
+    def ordered(self):
+        return self.__ordered
+
+    def add_vertex(self, v):
+        if v not in self.__adj:
+            self.__adj[v] = {}
+            self.__sorted_adj[v] = []
+
+    def add_edge(self, u, v, w: int = 1):
+        if not isinstance(w, int) or w <= 0:
+            raise ValueError(f"peso deve ser inteiro positivo: {w}")
+        self.add_vertex(u)
+        self.add_vertex(v)
+        if u == v and not self.__directed:
+            return
+        new = v not in self.__adj[u]
+        self.__adj[u][v] = w
+        if not self.__directed:
+            self.__adj[v][u] = w
+        if self.__ordered and new:
+            self.__sorted_adj[u].append(v)
+            self.__sorted_adj[u].sort()
+            if not self.__directed:
+                self.__sorted_adj[v].append(u)
+                self.__sorted_adj[v].sort()
+
+    def neighbors(self, v):
+        if self.__ordered:
+            return self.__sorted_adj[v]
+        return list(self.__adj[v])
+
+    def has_edge(self, u, v):
+        return u in self.__adj and v in self.__adj[u]
+
+    @staticmethod
+    def build_path(prev: dict, end):
+        path = []
+        vertex = end
+        while vertex is not None:
+            path.append(vertex)
+            vertex = prev[vertex]
+        path.reverse()
+        return path
+
+    def breadth_first(self, start):
+        prev = {start: None}
+        queue = deque([start])
+        while queue:
+            vertex = queue.popleft()
+            yield vertex, self.build_path(prev, vertex)
+            for neighbor in self.neighbors(vertex):
+                if neighbor not in prev:
+                    prev[neighbor] = vertex
+                    queue.append(neighbor)
+
+    def depth_first(self, start, visited: set = None, path: list = None):
+        if visited is None:
+            visited, path = set(), []
+        visited.add(start)
+        path = path + [start]
+        yield start, path
+        for neighbor in self.neighbors(start):
+            if neighbor not in visited:
+                yield from self.depth_first(neighbor, visited, path)
+
+    def __relax(self, vertex, dist, prev):
+        improved = []
+        for neighbor in self.neighbors(vertex):
+            self.__counters["relaxations"] += 1
+            distance = dist[vertex] + self.__adj[vertex][neighbor]
+            if distance < dist[neighbor]:
+                dist[neighbor] = distance
+                prev[neighbor] = vertex
+                improved.append(neighbor)
+        return improved
+
+    def dijkstra(self, src, use_heap: bool = True):
+        dist = {v: float("inf") for v in self.__adj}
+        prev = {v: None for v in self.__adj}
+        self.__counters = {"extractions": 0, "relaxations": 0, "selection": 0}
+        if src not in self.__adj:
+            return dist, prev
+        dist[src] = 0
+        if use_heap:
+            heap = BinaryHeap(is_max=False)
+            heap.push((0, src))
+            while len(heap):
+                distance, vertex = heap.pop()
+                self.__counters["extractions"] += 1
+                if distance > dist[vertex]:
+                    continue
+                for neighbor in self.__relax(vertex, dist, prev):
+                    heap.push((dist[neighbor], neighbor))
+            self.__counters["selection"] = heap.comparisons
+        else:
+            pending = {src}
+            while pending:
+                self.__counters["selection"] += len(pending)
+                vertex = min(pending, key=lambda v: (dist[v], v))
+                pending.remove(vertex)
+                self.__counters["extractions"] += 1
+                pending.update(self.__relax(vertex, dist, prev))
+        return dist, prev
+
+    def shortest_path_cost(self, src, dst, use_heap: bool = True):
+        dist, prev = self.dijkstra(src, use_heap)
+        if dist.get(dst, float("inf")) == float("inf"):
+            return None, float("inf")
+        return self.build_path(prev, dst), dist[dst]
+
+    def floyd_warshall(self):
+        names = sorted(self.__adj)
+        dist = {i: {j: float("inf") for j in names} for i in names}
+        for i in names:
+            dist[i][i] = 0
+            for j, w in self.__adj[i].items():
+                dist[i][j] = w
+        self.__counters = {"checks": 0, "improvements": 0}
+        for k in names:
+            for i in names:
+                for j in names:
+                    self.__counters["checks"] += 1
+                    if dist[i][k] + dist[k][j] < dist[i][j]:
+                        dist[i][j] = dist[i][k] + dist[k][j]
+                        self.__counters["improvements"] += 1
+        return dist
+
+    def components(self, threshold: int = None):
+        visited = set()
+        result = []
+        for start in sorted(self.__adj):
+            if start in visited:
+                continue
+            component = []
+            stack = [start]
+            visited.add(start)
+            while stack:
+                vertex = stack.pop()
+                component.append(vertex)
+                for neighbor, w in self.__adj[vertex].items():
+                    if neighbor in visited:
+                        continue
+                    if threshold is None or w <= threshold:
+                        visited.add(neighbor)
+                        stack.append(neighbor)
+            result.append(sorted(component))
+        return result
+
+    def prim(self, start):
+        visited = {start}
+        heap = BinaryHeap(is_max=False)
+        for neighbor, w in self.__adj[start].items():
+            heap.push((w, start, neighbor))
+        edges = []
+        total = 0
+        while len(heap):
+            w, u, v = heap.pop()
+            if v not in visited:
+                visited.add(v)
+                edges.append((u, v, w))
+                total += w
+                for neighbor, weight in self.__adj[v].items():
+                    if neighbor not in visited:
+                        heap.push((weight, v, neighbor))
+        unreachable = sorted(set(self.__adj) - visited)
+        self.report = {"connected": not unreachable, "unreachable": unreachable}
+        return edges, total
+
+    def __str__(self):
+        arrow = "-->" if self.__directed else "---"
+        weighted = any(w != 1 for edges in self.__adj.values() for w in edges.values())
+        lines = ["```mermaid", "graph LR"]
+        done = set()
+        for u, neighbors in self.__adj.items():
+            for v, w in neighbors.items():
+                if self.__directed or v not in done:
+                    label = f"|{w}|" if weighted else ""
+                    lines.append(f"{u} {arrow}{label} {v}")
+            done.add(u)
+        lines.append("```")
+        return "\n".join(lines)
+
+def shortest_path(graph: Graph, src, dst):
+    if src not in graph.adj or dst not in graph.adj:
+        return None, None
+    for vertex, path in graph.breadth_first(src):
+        if vertex == dst:
+            return path, len(path) - 1
+    return None, None
+
+def visit_required(graph: Graph, src, required, dst=None):
+    path = [src]
+    order = []
+    pending = set(required) - {src}
+    while pending:
+        options = []
+        for target in sorted(pending):
+            route, distance = shortest_path(graph, path[-1], target)
+            if route is not None:
+                options.append((distance, target, route))
+        if not options:
+            return None, None, order
+        _, target, route = min(options)
+        path += route[1:]
+        order.append(target)
+        pending -= set(route)
+    if dst is not None:
+        route, _ = shortest_path(graph, path[-1], dst)
+        if route is None:
+            return None, None, order
+        path += route[1:]
+    return path, len(path) - 1, order
+
+def top_k_stream(stream, k:int):
+    heap = BinaryHeap(is_max=False)
+    discarded = 0
+    if k <= 0:
+        return [], 0, 0, 0
+    for x in stream:
+        if len(heap) < k:
+            heap.push(x)
+            continue
+        if heap.exceeds_root(x):
+            heap.pop()
+            heap.push(x)
+        else:
+            discarded += 1
+    result = sorted(heap.data, reverse=True)
+    return result, heap.comparisons, heap.swaps, discarded
+
+def top_k_all(stream, k:int):
+    heap = BinaryHeap.build_heap(list(stream))
+    result = [heap.pop() for _ in range(min(k, len(heap)))]
+    return result, heap.comparisons, heap.swaps, 0
 
 def print_table(title: str, rows: list, headers: list = None, floatfmt=".2f") -> None:
     if rows and isinstance(rows[0], dict):

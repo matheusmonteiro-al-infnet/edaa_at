@@ -70,5 +70,5 @@ for label, make in (
             "comp build / n", "comp insert / n",
             "insert / build"
         ],
-        floatfmt=(".0f",) * 4 + (".2f",) * 3
+        floatfmt=(".0f",) * 5 + (".2f",) * 3
     )
